@@ -721,7 +721,7 @@ function getDayInfo(date, brigadeIdx) {
   // Дежурный сотрудник (ротация по циклам)
   const workers    = getWorkerList(cfg.enableFifthOperator);
   const numWorkers = workers.length;
-  const workerIdx  = ((cycleNumber - cfg.initialWorkerIndex) % numWorkers + numWorkers) % numWorkers;
+  const workerIdx  = (cycleNumber + cfg.initialWorkerIndex) % numWorkers;
   const workerOnDuty = shiftType !== SHIFT.OFF ? workers[workerIdx] : null;
 
   return { shiftType, isDutyCycle, workerOnDuty, cycleNumber, cyclePos };
