@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Производственный Календарь Смен</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ========== ПЕРЕМЕННЫЕ ТЕМЫ ========== */
+:root {
+  --bg-primary:    #0d1520;
+  --bg-secondary:  #111c2d;
+  --bg-card:       #162030;
+  --bg-card-hover: #1c2a40;
+
+  --clr-day-bg:    #1e1400;
+  --clr-day-brd:   #c8882a;
+  --clr-day-txt:   #f0c060;
+
+  --clr-night-bg:  #071422;
+  --clr-night-brd: #2a60a8;
+  --clr-night-txt: #6aaaf5;
+
+  --clr-off-bg:    #1a2535;
+  --clr-off-txt:   #4a5f72;
+
+  --clr-duty:      #c0392b;
+  --clr-worker:    #27ae60;
+
+  --txt-primary:   #c8daea;
+  --txt-secondary: #6a8090;
+  --txt-muted:     #2e4055;
+
+  --border:        #1c3048;
+  --accent:        #0fb8c9;
+
+  --font-display:  'Bebas Neue', sans-serif;
+  --font-mono:     'IBM Plex Mono', monospace;
+  --font-body:     'IBM Plex Sans', sans-serif;
+
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 12px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg-primary);
+  color: var(--txt-primary);
+  font-family: var(--font-body);
+  font-size: 14px;
+  min-height: 100vh;
+}
+
+/* ========== ШАПКА ========== */
+.header {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 2px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.brigade-tabs { display: flex; gap: 4px; }
+.brigade-tab {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--txt-secondary);
+  padding: 5px 13px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.brigade-tab:hover { background: var(--bg-card-hover); color: var(--txt-primary); }
+.brigade-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #000;
+  font-weight: 500;
+}
+.year-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.year-nav button {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--txt-primary);
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.year-nav button:hover { background: var(--bg-card-hover); }
+.year-display {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 2px;
+  min-width: 64px;
+  text-align: center;
+}
+.settings-btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--txt-primary);
+  padding: 5px 13px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 12px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.settings-btn:hover { background: var(--bg-card-hover); color: var(--accent); }
+
+/* ========== ЛЕГЕНДА ========== */
+.legend {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  padding: 7px 18px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--txt-secondary);
+  white-space: nowrap;
+}
+.legend-sq {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ========== ОСНОВНОЙ КОНТЕНТ ========== */
+.app-body {
+  display: flex;
+  position: relative;
+}
+.calendar-main {
+  flex: 1;
+  padding: 18px;
+  min-width: 0;
+}
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+/* ========== МЕСЯЧНАЯ КАРТОЧКА ========== */
+.month-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.month-header {
+  background: var(--bg-secondary);
+  padding: 9px 14px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 1.5px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.month-name { color: var(--txt-primary); }
+.month-stats {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--txt-secondary);
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.month-stat-d { color: var(--clr-day-txt); }
+.month-stat-n { color: var(--clr-night-txt); }
+.month-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 5px 5px 0;
+}
+.wd-label {
+  text-align: center;
+  font-size: 9px;
+  font-family: var(--font-mono);
+  color: var(--txt-muted);
+  padding: 3px 0;
+}
+.month-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  padding: 3px 5px 7px;
+}
+
+/* ========== ЯЧЕЙКА ДНЯ ========== */
+.day-cell {
+  border-radius: var(--r-sm);
+  padding: 3px 2px 4px;
+  cursor: default;
+  transition: transform 0.1s, filter 0.1s;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 42px;
+  border: 1px solid transparent;
+  user-select: none;
+}
+.day-cell.has-shift {
+  cursor: pointer;
+}
+.day-cell.has-shift:hover {
+  transform: scale(1.07);
+  filter: brightness(1.18);
+  z-index: 1;
+}
+.day-cell.empty { background: transparent; }
+
+.day-cell.shift-day {
+  background: var(--clr-day-bg);
+  border-color: var(--clr-day-brd);
+}
+.day-cell.shift-night {
+  background: var(--clr-night-bg);
+  border-color: var(--clr-night-brd);
+}
+.day-cell.shift-off {
+  background: var(--clr-off-bg);
+  border-color: transparent;
+}
+
+.day-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+.shift-day .day-num   { color: var(--clr-day-txt); }
+.shift-night .day-num { color: var(--clr-night-txt); }
+.shift-off .day-num   { color: var(--clr-off-txt); }
+
+.shift-abbr {
+  font-size: 8px;
+  font-family: var(--font-mono);
+  margin-top: 2px;
+  letter-spacing: 0.5px;
+}
+.shift-day .shift-abbr   { color: var(--clr-day-brd); }
+.shift-night .shift-abbr { color: var(--clr-night-brd); }
+
+.day-dots {
+  display: flex;
+  gap: 2px;
+  position: absolute;
+  bottom: 3px;
+}
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.dot.duty   { background: var(--clr-duty); }
+.dot.worker { background: var(--clr-worker); }
+
+/* Отметка выходного дня недели (сб/вс) */
+.day-cell.shift-off.weekend .day-num { color: #3a5570; }
+
+/* ========== ПАНЕЛЬ НАСТРОЕК ========== */
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 150;
+}
+.overlay.active { display: block; }
+
+.settings-panel {
+  position: fixed;
+  top: 0;
+  right: -320px;
+  width: 310px;
+  height: 100vh;
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border);
+  z-index: 160;
+  overflow-y: auto;
+  transition: right 0.22s ease;
+  padding: 0;
+}
+.settings-panel.open { right: 0; }
+
+.settings-head {
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+}
+.settings-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 1.5px;
+  color: var(--accent);
+}
+.settings-close {
+  background: none;
+  border: none;
+  color: var(--txt-secondary);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+.settings-close:hover { color: var(--txt-primary); }
+
+.settings-body { padding: 18px; }
+
+.s-group { margin-bottom: 22px; }
+.s-group-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--txt-secondary);
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.s-field { margin-bottom: 12px; }
+.s-label {
+  display: block;
+  font-size: 11px;
+  color: var(--txt-secondary);
+  margin-bottom: 5px;
+}
+.s-input {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--txt-primary);
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  transition: border-color 0.15s;
+}
+.s-input:focus { outline: none; border-color: var(--accent); }
+.s-hint {
+  font-size: 10px;
+  color: var(--txt-muted);
+  margin-top: 4px;
+  line-height: 1.45;
+}
+.s-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.s-checkbox-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.s-checkbox-label {
+  font-size: 13px;
+  color: var(--txt-primary);
+  cursor: pointer;
+}
+.s-apply {
+  width: 100%;
+  background: var(--accent);
+  border: none;
+  color: #000;
+  padding: 10px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  transition: opacity 0.15s;
+  margin-top: 4px;
+}
+.s-apply:hover { opacity: 0.85; }
+.s-workers-preview {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--txt-secondary);
+  margin-top: 8px;
+}
+.s-workers-preview .first-duty { color: var(--clr-worker); }
+
+/* ========== ТУЛТИП ========== */
+.tooltip {
+  position: fixed;
+  background: #090f1a;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+  z-index: 200;
+  max-width: 250px;
+  min-width: 180px;
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+}
+.tooltip.visible { opacity: 1; }
+.tt-date {
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 1px;
+  color: var(--accent);
+  margin-bottom: 9px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.tt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+  align-items: flex-start;
+}
+.tt-lbl { color: var(--txt-secondary); white-space: nowrap; }
+.tt-val { color: var(--txt-primary); font-family: var(--font-mono); text-align: right; }
+.tt-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.badge-day    { background: #6b4500; color: var(--clr-day-txt); }
+.badge-night  { background: #0a2550; color: var(--clr-night-txt); }
+.badge-off    { background: var(--clr-off-bg); color: var(--clr-off-txt); }
+.badge-duty   { background: #500f0a; color: #f08080; }
+.badge-no-duty { background: var(--bg-card); color: var(--txt-muted); }
+.badge-worker { background: #0a3520; color: #60d090; }
+.badge-cycle  { background: var(--bg-card); color: var(--txt-secondary); }
+
+/* ========== АДАПТИВ ========== */
+@media (max-width: 600px) {
+  .header { padding: 8px 12px; gap: 10px; }
+  .header-title { font-size: 16px; }
+  .brigade-tab { padding: 4px 9px; font-size: 11px; }
+  .calendar-main { padding: 10px; }
+  .calendar-grid { grid-template-columns: 1fr; gap: 10px; }
+  .settings-panel { width: 100%; right: -100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- ========== ШАПКА ========== -->
+<header class="header">
+  <span class="header-title">ПРОИЗВОДСТВЕННЫЙ КАЛЕНДАРЬ СМЕН</span>
+
+  <div class="brigade-tabs" id="brigadeTabs">
+    <button class="brigade-tab active" data-brigade="0">Бригада 1</button>
+    <button class="brigade-tab" data-brigade="1">Бригада 2</button>
+    <button class="brigade-tab" data-brigade="2">Бригада 3</button>
+    <button class="brigade-tab" data-brigade="3">Бригада 4</button>
+    <button class="brigade-tab" data-brigade="4">Бригада 5</button>
+  </div>
+
+  <div class="year-nav">
+    <button id="prevYear" title="Предыдущий год">&#8249;</button>
+    <span class="year-display" id="yearDisplay">2026</span>
+    <button id="nextYear" title="Следующий год">&#8250;</button>
+  </div>
+
+  <button class="settings-btn" id="settingsToggle">⚙ Настройки</button>
+</header>
+
+<!-- ========== ЛЕГЕНДА ========== -->
+<div class="legend">
+  <div class="legend-item">
+    <div class="legend-sq" style="background:#1e1400;border:1px solid #c8882a;"></div>
+    Дневная смена (08:00–20:00)
+  </div>
+  <div class="legend-item">
+    <div class="legend-sq" style="background:#071422;border:1px solid #2a60a8;"></div>
+    Ночная смена (20:00–08:00)
+  </div>
+  <div class="legend-item">
+    <div class="legend-sq" style="background:#1a2535;"></div>
+    Выходной
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#c0392b;"></div>
+    Дежурство по цеху
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:#27ae60;"></div>
+    Дежурный сотрудник
+  </div>
+</div>
+
+<!-- ========== ТЕЛО ПРИЛОЖЕНИЯ ========== -->
+<div class="app-body">
+  <main class="calendar-main">
+    <div class="calendar-grid" id="calendarGrid"></div>
+  </main>
+</div>
+
+<!-- ========== ЗАТЕМНЕНИЕ ========== -->
+<div class="overlay" id="overlay"></div>
+
+<!-- ========== ПАНЕЛЬ НАСТРОЕК ========== -->
+<aside class="settings-panel" id="settingsPanel">
+  <div class="settings-head">
+    <span class="settings-title">НАСТРОЙКИ</span>
+    <button class="settings-close" id="settingsClose">✕</button>
+  </div>
+  <div class="settings-body">
+
+    <div class="s-group">
+      <div class="s-group-title">Параметры календаря</div>
+      <div class="s-field">
+        <label class="s-label" for="sStartYear">Год начала</label>
+        <input class="s-input" type="number" id="sStartYear" min="2000" max="2100" step="1">
+      </div>
+      <div class="s-field">
+        <label class="s-label" for="sNumYears">Количество лет</label>
+        <input class="s-input" type="number" id="sNumYears" min="1" max="30" step="1">
+        <p class="s-hint">Диапазон: 1–30 лет.</p>
+      </div>
+    </div>
+
+    <div class="s-group">
+      <div class="s-group-title">Дежурство по цеху</div>
+      <div class="s-field">
+        <label class="s-label" for="sDutyCycle">Первый дежурный цикл (номер)</label>
+        <input class="s-input" type="number" id="sDutyCycle" min="0" step="1">
+        <p class="s-hint">
+          Номер цикла бригады, с которого начинается дежурство по цеху.
+          Далее — каждые 4 цикла.<br>
+          Цикл 0 для Бригады 3 начинается 1 мая 2026 г.
+        </p>
+      </div>
+    </div>
+
+    <div class="s-group">
+      <div class="s-group-title">Дежурный сотрудник</div>
+      <div class="s-field">
+        <label class="s-label" for="sWorkerIdx">Дежурный в первом цикле</label>
+        <select class="s-input" id="sWorkerIdx"></select>
+        <p class="s-hint">Кто дежурит в цикле №0. Далее — ротация по кругу.</p>
+      </div>
+      <div class="s-field">
+        <label class="s-checkbox-row">
+          <input type="checkbox" id="sEnableFifth">
+          <span class="s-checkbox-label">Включить Оператора №5</span>
+        </label>
+      </div>
+      <div id="workersPreview" class="s-workers-preview"></div>
+    </div>
+
+    <button class="s-apply" id="sApply">Применить настройки</button>
+
+  </div>
+</aside>
+
+<!-- ========== ТУЛТИП ========== -->
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+/* =====================================================
+   ПРОИЗВОДСТВЕННЫЙ КАЛЕНДАРЬ СМЕН
+   Версия 1.0 — Vanilla JS, без фреймворков
+   ===================================================== */
+
+// === КОНСТАНТЫ ===
+// Опорная дата: 29 апреля 2026 = начало цикла Бригады 1.
+// Тогда Бригада 3 (смещение +2) начинает цикл 1 мая 2026 → дневная смена ✓
+const REF_DATE   = new Date(2026, 3, 29); // 29 апр 2026
+const MS_PER_DAY = 86_400_000;
+
+// Типы смен
+const SHIFT = { DAY: 'day', NIGHT: 'night', OFF: 'off' };
+
+// Русские названия месяцев
+const MONTHS_RU = [
+  'Январь','Февраль','Март','Апрель','Май','Июнь',
+  'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'
+];
+const WEEKDAYS_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+
+// =====================================================
+// === УПРАВЛЕНИЕ НАСТРОЙКАМИ ===
+// =====================================================
+
+/** Настройки по умолчанию */
+function defaultSettings() {
+  return {
+    startYear:            2026,
+    numberOfYears:        10,
+    initialDutyCycleIndex: 0, // номер первого дежурного цикла
+    initialWorkerIndex:   0,  // индекс первого дежурного сотрудника
+    enableFifthOperator:  false,
+    currentBrigade:       0,  // 0–4 (индекс)
+    currentYear:          new Date().getFullYear(),
+  };
+}
+
+/** Загружает настройки из localStorage или возвращает дефолтные */
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem('shiftCalendarSettings_v2');
+    if (raw) return Object.assign(defaultSettings(), JSON.parse(raw));
+  } catch (_) {}
+  return defaultSettings();
+}
+
+/** Сохраняет текущие настройки в localStorage */
+function saveSettings() {
+  try {
+    localStorage.setItem('shiftCalendarSettings_v2', JSON.stringify(cfg));
+  } catch (_) {}
+}
+
+// Глобальное состояние
+let cfg = loadSettings();
+
+// =====================================================
+// === СПИСОК СОТРУДНИКОВ ===
+// =====================================================
+
+function getWorkerList(enableFifth) {
+  const list = ['Старший оператор', 'Оператор №2', 'Оператор №3', 'Оператор №4'];
+  if (enableFifth) list.push('Оператор №5');
+  list.push('Машинист');
+  return list;
+}
+
+// =====================================================
+// === ЛОГИКА РАСЧЁТА СМЕНЫ ===
+// =====================================================
+
+/**
+ * Возвращает информацию о смене для заданной даты и бригады.
+ * @param {Date} date
+ * @param {number} brigadeIdx - 0..4
+ * @returns {{ shiftType, isDutyCycle, workerOnDuty, cycleNumber, cyclePos }}
+ */
+function getDayInfo(date, brigadeIdx) {
+  // Дни от опорной даты (может быть отрицательным для прошлых дат)
+  const daysDiff = Math.round((date - REF_DATE) / MS_PER_DAY);
+
+  // Скорректированные дни для конкретной бригады
+  const adj = daysDiff - brigadeIdx;
+
+  // Позиция внутри 5-дневного цикла: 0=день, 1=ночь, 2-4=выходной
+  const cyclePos    = ((adj % 5) + 5) % 5;
+  const cycleNumber = Math.floor(adj / 5); // может быть отрицательным
+
+  // Тип смены
+  let shiftType;
+  if      (cyclePos === 0) shiftType = SHIFT.DAY;
+  else if (cyclePos === 1) shiftType = SHIFT.NIGHT;
+  else                     shiftType = SHIFT.OFF;
+
+  // Дежурство по цеху: каждые 4 цикла, начиная с initialDutyCycleIndex
+  const isDutyCycle =
+    shiftType !== SHIFT.OFF &&
+    (((cycleNumber - cfg.initialDutyCycleIndex) % 4 + 4) % 4 === 0);
+
+  // Дежурный сотрудник (ротация по циклам)
+  const workers    = getWorkerList(cfg.enableFifthOperator);
+  const numWorkers = workers.length;
+  const workerIdx  = ((cycleNumber - cfg.initialWorkerIndex) % numWorkers + numWorkers) % numWorkers;
+  const workerOnDuty = shiftType !== SHIFT.OFF ? workers[workerIdx] : null;
+
+  return { shiftType, isDutyCycle, workerOnDuty, cycleNumber, cyclePos };
+}
+
+// =====================================================
+// === ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ===
+// =====================================================
+
+/** Форматирует дату на русском */
+function formatDateRu(date) {
+  const d = date.getDate();
+  const m = MONTHS_RU[date.getMonth()];
+  const y = date.getFullYear();
+  const wd = WEEKDAYS_SHORT[getWeekdayMon(date)];
+  return `${wd}, ${d} ${m} ${y}`;
+}
+
+/**
+ * Возвращает день недели (0=Пн, 6=Вс) — понедельник первый
+ */
+function getWeekdayMon(date) {
+  return (date.getDay() + 6) % 7;
+}
+
+/** Количество дней в месяце (с учётом високосных лет) */
+function daysInMonth(year, month) {
+  return new Date(year, month + 1, 0).getDate();
+}
+
+/** Первый день недели месяца (0=Пн, 6=Вс) */
+function firstDayOfMonth(year, month) {
+  return getWeekdayMon(new Date(year, month, 1));
+}
+
+// =====================================================
+// === РЕНДЕР КАЛЕНДАРЯ ===
+// =====================================================
+
+/** Очищает и перерисовывает весь календарь текущего года */
+function renderCalendar() {
+  const grid = document.getElementById('calendarGrid');
+  grid.innerHTML = '';
+  document.getElementById('yearDisplay').textContent = cfg.currentYear;
+
+  // Убеждаемся, что текущий год в допустимом диапазоне
+  const minYear = cfg.startYear;
+  const maxYear = cfg.startYear + cfg.numberOfYears - 1;
+  cfg.currentYear = Math.max(minYear, Math.min(maxYear, cfg.currentYear));
+
+  for (let m = 0; m < 12; m++) {
+    grid.appendChild(renderMonth(cfg.currentYear, m));
+  }
+}
+
+/** Создаёт карточку одного месяца */
+function renderMonth(year, month) {
+  const card = document.createElement('div');
+  card.className = 'month-card';
+
+  const numDays  = daysInMonth(year, month);
+  const startWD  = firstDayOfMonth(year, month);
+  const brigIdx  = cfg.currentBrigade;
+
+  // Подсчёт статистики месяца
+  let countDay = 0, countNight = 0;
+  for (let d = 1; d <= numDays; d++) {
+    const date = new Date(year, month, d);
+    const info = getDayInfo(date, brigIdx);
+    if (info.shiftType === SHIFT.DAY)   countDay++;
+    if (info.shiftType === SHIFT.NIGHT) countNight++;
+  }
+
+  // Заголовок месяца
+  const header = document.createElement('div');
+  header.className = 'month-header';
+  header.innerHTML = `
+    <span class="month-name">${MONTHS_RU[month]} ${year}</span>
+    <span class="month-stats">
+      <span class="month-stat-d">Д:${countDay}</span>
+      <span class="month-stat-n">Н:${countNight}</span>
+    </span>
+  `;
+  card.appendChild(header);
+
+  // Строка с названиями дней недели
+  const wdRow = document.createElement('div');
+  wdRow.className = 'month-weekdays';
+  WEEKDAYS_SHORT.forEach(wd => {
+    const el = document.createElement('div');
+    el.className = 'wd-label';
+    el.textContent = wd;
+    wdRow.appendChild(el);
+  });
+  card.appendChild(wdRow);
+
+  // Сетка дней
+  const daysGrid = document.createElement('div');
+  daysGrid.className = 'month-days';
+
+  // Пустые ячейки до первого числа
+  for (let i = 0; i < startWD; i++) {
+    const empty = document.createElement('div');
+    empty.className = 'day-cell empty';
+    daysGrid.appendChild(empty);
+  }
+
+  // Ячейки с датами
+  for (let d = 1; d <= numDays; d++) {
+    const date = new Date(year, month, d);
+    const wd   = getWeekdayMon(date); // 0=пн, 6=вс
+    const info = getDayInfo(date, brigIdx);
+
+    const cell = document.createElement('div');
+    cell.className = 'day-cell has-shift shift-' + info.shiftType;
+    if (info.shiftType === SHIFT.OFF && (wd === 5 || wd === 6)) {
+      cell.classList.add('weekend');
+    }
+
+    // Номер дня
+    const numEl = document.createElement('div');
+    numEl.className = 'day-num';
+    numEl.textContent = d;
+    cell.appendChild(numEl);
+
+    // Аббревиатура смены
+    if (info.shiftType !== SHIFT.OFF) {
+      const abbr = document.createElement('div');
+      abbr.className = 'shift-abbr';
+      abbr.textContent = info.shiftType === SHIFT.DAY ? 'ДЕНЬ' : 'НОЧЬ';
+      cell.appendChild(abbr);
+    }
+
+    // Индикаторы (дежурство + сотрудник)
+    if (info.shiftType !== SHIFT.OFF) {
+      const dots = document.createElement('div');
+      dots.className = 'day-dots';
+      if (info.isDutyCycle) {
+        const d1 = document.createElement('div');
+        d1.className = 'dot duty';
+        d1.title = 'Дежурство по цеху';
+        dots.appendChild(d1);
+      }
+      if (info.workerOnDuty) {
+        const d2 = document.createElement('div');
+        d2.className = 'dot worker';
+        d2.title = 'Дежурный: ' + info.workerOnDuty;
+        dots.appendChild(d2);
+      }
+      cell.appendChild(dots);
+    }
+
+    // Сохраняем данные для тултипа
+    cell.dataset.date     = date.toISOString();
+    cell.dataset.shift    = info.shiftType;
+    cell.dataset.duty     = info.isDutyCycle ? '1' : '0';
+    cell.dataset.worker   = info.workerOnDuty || '';
+    cell.dataset.cycle    = info.cycleNumber;
+
+    // Обработчики тултипа (ПК)
+    cell.addEventListener('mouseenter', showTooltip);
+    cell.addEventListener('mouseleave', hideTooltip);
+    cell.addEventListener('mousemove',  moveTooltip);
+
+    // Тач-устройства: тап показывает тултип
+    cell.addEventListener('click', handleCellClick);
+
+    daysGrid.appendChild(cell);
+  }
+
+  card.appendChild(daysGrid);
+  return card;
+}
+
+// =====================================================
+// === ТУЛТИП ===
+// =====================================================
+
+const tooltipEl = document.getElementById('tooltip');
+let tooltipTimeout = null;
+let isMobileTooltip = false; // режим тач-клика
+
+function buildTooltipContent(cell) {
+  const date  = new Date(cell.dataset.date);
+  const shift = cell.dataset.shift;
+  const duty  = cell.dataset.duty === '1';
+  const worker = cell.dataset.worker;
+  const cycle  = cell.dataset.cycle;
+
+  const shiftNames = { day: 'Дневная смена', night: 'Ночная смена', off: 'Выходной' };
+  const shiftBadge = { day: 'badge-day',     night: 'badge-night',  off: 'badge-off'  };
+  const shiftTime  = { day: '08:00 – 20:00', night: '20:00 – 08:00', off: '—' };
+
+  let html = `<div class="tt-date">${formatDateRu(date)}</div>`;
+
+  html += `<div class="tt-row">
+    <span class="tt-lbl">Смена:</span>
+    <span class="tt-val"><span class="tt-badge ${shiftBadge[shift]}">${shiftNames[shift]}</span></span>
+  </div>`;
+
+  if (shift !== 'off') {
+    html += `<div class="tt-row">
+      <span class="tt-lbl">Время:</span>
+      <span class="tt-val">${shiftTime[shift]}</span>
+    </div>`;
+    html += `<div class="tt-row">
+      <span class="tt-lbl">Бригада:</span>
+      <span class="tt-val">${cfg.currentBrigade + 1}</span>
+    </div>`;
+    html += `<div class="tt-row">
+      <span class="tt-lbl">Цикл №:</span>
+      <span class="tt-val"><span class="tt-badge badge-cycle">${cycle}</span></span>
+    </div>`;
+    html += `<div class="tt-row">
+      <span class="tt-lbl">Деж. цех:</span>
+      <span class="tt-val"><span class="tt-badge ${duty ? 'badge-duty' : 'badge-no-duty'}">${duty ? 'Дежурство' : 'Нет'}</span></span>
+    </div>`;
+    if (worker) {
+      html += `<div class="tt-row">
+        <span class="tt-lbl">Дежурный:</span>
+        <span class="tt-val"><span class="tt-badge badge-worker">${worker}</span></span>
+      </div>`;
+    }
+  }
+
+  return html;
+}
+
+function showTooltip(e) {
+  if (isMobileTooltip) return;
+  const cell = e.currentTarget;
+  if (cell.dataset.shift === 'off') return;
+  tooltipEl.innerHTML = buildTooltipContent(cell);
+  placeTooltip(e);
+  tooltipEl.classList.add('visible');
+}
+
+function hideTooltip() {
+  if (isMobileTooltip) return;
+  tooltipEl.classList.remove('visible');
+}
+
+function moveTooltip(e) {
+  if (isMobileTooltip) return;
+  placeTooltip(e);
+}
+
+function placeTooltip(e) {
+  const pad = 14;
+  let x = e.clientX + pad;
+  let y = e.clientY + pad;
+  if (x + 260 > window.innerWidth)  x = e.clientX - 260 - pad;
+  if (y + 200 > window.innerHeight) y = e.clientY - 200 - pad;
+  tooltipEl.style.left = x + 'px';
+  tooltipEl.style.top  = y + 'px';
+}
+
+function handleCellClick(e) {
+  // На тач-устройствах показываем тултип по клику
+  const cell = e.currentTarget;
+  if (cell.dataset.shift === 'off') return;
+  isMobileTooltip = true;
+  tooltipEl.innerHTML = buildTooltipContent(cell);
+
+  const rect = cell.getBoundingClientRect();
+  let x = rect.left;
+  let y = rect.bottom + 6;
+  if (x + 260 > window.innerWidth)  x = window.innerWidth - 270;
+  if (y + 200 > window.innerHeight) y = rect.top - 210;
+  tooltipEl.style.left = x + 'px';
+  tooltipEl.style.top  = y + 'px';
+  tooltipEl.classList.add('visible');
+
+  clearTimeout(tooltipTimeout);
+  tooltipTimeout = setTimeout(() => {
+    tooltipEl.classList.remove('visible');
+    isMobileTooltip = false;
+  }, 3000);
+
+  e.stopPropagation();
+}
+
+document.addEventListener('click', () => {
+  if (isMobileTooltip) {
+    tooltipEl.classList.remove('visible');
+    isMobileTooltip = false;
+  }
+});
+
+// =====================================================
+// === ПАНЕЛЬ НАСТРОЕК ===
+// =====================================================
+
+const settingsPanel = document.getElementById('settingsPanel');
+const overlay       = document.getElementById('overlay');
+
+function openSettings() {
+  syncSettingsUI();
+  settingsPanel.classList.add('open');
+  overlay.classList.add('active');
+}
+function closeSettings() {
+  settingsPanel.classList.remove('open');
+  overlay.classList.remove('active');
+}
+
+document.getElementById('settingsToggle').addEventListener('click', openSettings);
+document.getElementById('settingsClose').addEventListener('click', closeSettings);
+overlay.addEventListener('click', closeSettings);
+
+/** Синхронизирует поля настроек с текущим cfg */
+function syncSettingsUI() {
+  document.getElementById('sStartYear').value    = cfg.startYear;
+  document.getElementById('sNumYears').value     = cfg.numberOfYears;
+  document.getElementById('sDutyCycle').value    = cfg.initialDutyCycleIndex;
+  document.getElementById('sEnableFifth').checked = cfg.enableFifthOperator;
+  rebuildWorkerSelect();
+  updateWorkersPreview();
+}
+
+/** Перестраивает выпадающий список дежурных сотрудников */
+function rebuildWorkerSelect() {
+  const sel    = document.getElementById('sWorkerIdx');
+  const workers = getWorkerList(document.getElementById('sEnableFifth').checked);
+  sel.innerHTML = '';
+  workers.forEach((w, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `${i + 1}. ${w}`;
+    sel.appendChild(opt);
+  });
+  // Ограничиваем выбор допустимым диапазоном
+  const idx = Math.min(cfg.initialWorkerIndex, workers.length - 1);
+  sel.value = idx;
+}
+
+/** Обновляет превью порядка дежурства */
+function updateWorkersPreview() {
+  const enableFifth = document.getElementById('sEnableFifth').checked;
+  const workers     = getWorkerList(enableFifth);
+  const startIdx    = parseInt(document.getElementById('sWorkerIdx').value, 10) || 0;
+  const lines       = workers.map((w, i) => {
+    const ord = ((i - startIdx + workers.length) % workers.length);
+    const cls = ord === 0 ? 'class="first-duty"' : '';
+    return `<div ${cls}>${ord + 1}. ${w}${ord === 0 ? ' ← первый' : ''}</div>`;
+  }).sort((a, b) => {
+    // уже отсортированы по номеру, оставляем как есть
+    return 0;
+  });
+  // Пересортируем по порядку ротации
+  const sorted = workers.map((_, i) => {
+    const ord = ((i - startIdx + workers.length) % workers.length);
+    return { ord, name: workers[i] };
+  }).sort((a, b) => a.ord - b.ord);
+
+  const html = sorted.map(({ ord, name }) => {
+    const cls = ord === 0 ? 'class="first-duty"' : '';
+    return `<div ${cls}>${ord + 1}. ${name}${ord === 0 ? ' ◀ первый дежурный' : ''}</div>`;
+  }).join('');
+
+  document.getElementById('workersPreview').innerHTML = html;
+}
+
+// Реактивное обновление превью при изменении элементов
+document.getElementById('sEnableFifth').addEventListener('change', () => {
+  rebuildWorkerSelect();
+  updateWorkersPreview();
+});
+document.getElementById('sWorkerIdx').addEventListener('change', updateWorkersPreview);
+
+/** Применяет настройки */
+document.getElementById('sApply').addEventListener('click', () => {
+  const startYear  = parseInt(document.getElementById('sStartYear').value, 10);
+  const numYears   = parseInt(document.getElementById('sNumYears').value,  10);
+  const dutyCycle  = parseInt(document.getElementById('sDutyCycle').value, 10);
+  const workerIdx  = parseInt(document.getElementById('sWorkerIdx').value, 10);
+  const enableFifth = document.getElementById('sEnableFifth').checked;
+
+  // Базовая валидация
+  if (isNaN(startYear) || startYear < 2000 || startYear > 2100) {
+    alert('Год начала должен быть от 2000 до 2100.');
+    return;
+  }
+  if (isNaN(numYears) || numYears < 1 || numYears > 30) {
+    alert('Количество лет: от 1 до 30.');
+    return;
+  }
+
+  cfg.startYear             = startYear;
+  cfg.numberOfYears         = numYears;
+  cfg.initialDutyCycleIndex = isNaN(dutyCycle) ? 0 : dutyCycle;
+  cfg.initialWorkerIndex    = isNaN(workerIdx) ? 0 : workerIdx;
+  cfg.enableFifthOperator   = enableFifth;
+
+  // Приводим текущий год к новому диапазону
+  cfg.currentYear = Math.max(startYear, Math.min(startYear + numYears - 1, cfg.currentYear));
+
+  saveSettings();
+  renderCalendar();
+  closeSettings();
+});
+
+// =====================================================
+// === НАВИГАЦИЯ: БРИГАДА И ГОД ===
+// =====================================================
+
+/** Переключение бригады */
+document.getElementById('brigadeTabs').addEventListener('click', e => {
+  const tab = e.target.closest('.brigade-tab');
+  if (!tab) return;
+  cfg.currentBrigade = parseInt(tab.dataset.brigade, 10);
+  document.querySelectorAll('.brigade-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  saveSettings();
+  renderCalendar();
+});
+
+/** Предыдущий год */
+document.getElementById('prevYear').addEventListener('click', () => {
+  if (cfg.currentYear > cfg.startYear) {
+    cfg.currentYear--;
+    saveSettings();
+    renderCalendar();
+  }
+});
+
+/** Следующий год */
+document.getElementById('nextYear').addEventListener('click', () => {
+  if (cfg.currentYear < cfg.startYear + cfg.numberOfYears - 1) {
+    cfg.currentYear++;
+    saveSettings();
+    renderCalendar();
+  }
+});
+
+// Клавиатурная навигация (←/→ — год, 1–5 — бригада)
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea')) return;
+  if (e.key === 'ArrowLeft')  document.getElementById('prevYear').click();
+  if (e.key === 'ArrowRight') document.getElementById('nextYear').click();
+  if (e.key >= '1' && e.key <= '5') {
+    const idx = parseInt(e.key, 10) - 1;
+    const tabs = document.querySelectorAll('.brigade-tab');
+    tabs[idx]?.click();
+  }
+});
+
+// =====================================================
+// === ИНИЦИАЛИЗАЦИЯ ===
+// =====================================================
+
+function init() {
+  // Восстанавливаем активную бригаду
+  document.querySelectorAll('.brigade-tab').forEach(tab => {
+    const active = parseInt(tab.dataset.brigade, 10) === cfg.currentBrigade;
+    tab.classList.toggle('active', active);
+  });
+
+  // Убеждаемся, что currentYear в диапазоне
+  cfg.currentYear = Math.max(
+    cfg.startYear,
+    Math.min(cfg.startYear + cfg.numberOfYears - 1, cfg.currentYear)
+  );
+
+  renderCalendar();
+}
+
+init();
+</script>
+</body>
+</html>
